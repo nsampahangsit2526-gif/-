@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบบันทึกการสัมภาษณ์ ธุรกิจท่องเที่ยวเชิงกีฬา จ.นครนายก</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Anuphan', sans-serif; background-color: #f4f7f6; color: #333; }
+        .glass-panel { background: rgba(255, 255, 255, 0.95); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); border-radius: 1rem; }
+        .checklist-item { display: flex; align-items: flex-start; margin-bottom: 0.5rem; }
+        .checklist-item input[type="checkbox"] { margin-top: 0.3rem; margin-right: 0.75rem; accent-color: #15803d; width: 1.2rem; height: 1.2rem; }
+        /* Toast notification */
+        #toast { visibility: hidden; min-width: 250px; background-color: #15803d; color: #fff; text-align: center; border-radius: 8px; padding: 16px; position: fixed; z-index: 1000; left: 50%; bottom: 30px; transform: translateX(-50%); font-size: 17px; }
+        #toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 2.5s; }
+        @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 30px; opacity: 1;} }
+        @keyframes fadeout { from {bottom: 30px; opacity: 1;} to {bottom: 0; opacity: 0;} }
+    </style>
+</head>
+<body class="min-h-screen pb-20">
+
+<nav class="bg-green-800 text-white shadow-md sticky top-0 z-50">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
+        <h1 class="text-lg font-semibold truncate">📝 แพลตฟอร์มบันทึกข้อมูลสัมภาษณ์เชิงลึก</h1>
+        <div id="auth-status" class="text-xs bg-green-900 px-3 py-1 rounded-full">กำลังเชื่อมต่อฐานข้อมูล...</div>
+    </div>
+</nav>
+
+<div class="max-w-5xl mx-auto px-4 mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+    
+    <!-- Left Column: The Form -->
+    <div class="lg:col-span-2 space-y-6">
+        
+        <form id="interview-form" class="space-y-6">
+            
+            <!-- Section 1: Basic Info -->
+            <div class="glass-panel p-6 border-t-4 border-green-700">
+                <h2 class="text-xl font-bold mb-4 text-green-800">ส่วนที่ 1: ข้อมูลพื้นฐานธุรกิจ</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">ชื่อ-นามสกุล / นามแฝงผู้ให้ข้อมูล</label>
+                        <input type="text" id="informant_name" required class="w-full border-gray-300 rounded-lg p-2 border focus:ring-green-500 focus:border-green-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">ชื่อหน่วยงาน / ธุรกิจ</label>
+                        <input type="text" id="business_name" required class="w-full border-gray-300 rounded-lg p-2 border focus:ring-green-500 focus:border-green-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">ประเภทหน่วยงาน</label>
+                        <select id="business_type" class="w-full border-gray-300 rounded-lg p-2 border focus:ring-green-500 focus:border-green-500">
+                            <option value="ภาคเอกชน">ภาคเอกชน</option>
+                            <option value="วิสาหกิจชุมชน">วิสาหกิจชุมชน</option>
+                            <option value="ภาครัฐ">ภาครัฐ / อปท.</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">จำนวนบุคลากร (คน)</label>
+                        <input type="number" id="staff_count" class="w-full border-gray-300 rounded-lg p-2 border focus:ring-green-500 focus:border-green-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: Part 1 Marketing -->
+            <div class="glass-panel p-6">
+                <h2 class="text-lg font-bold mb-3 text-slate-800">พาร์ท 1: ภาพรวมธุรกิจ & การตลาด</h2>
+                <p class="text-sm text-slate-500 mb-4 font-semibold italic">"อยากให้ช่วยเล่าภาพรวมธุรกิจให้ฟังหน่อยค่ะ ลูกค้าหลักคือใคร สื่อสารช่องทางไหน..."</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                        <h3 class="text-sm font-bold text-slate-700 mb-2">✅ เช็กลิสต์ข้อมูลที่เก็บแล้ว</h3>
+                        <label class="checklist-item"><input type="checkbox" name="part1_check" value="กลุ่มเป้าหมายหลัก"> <span class="text-sm">กลุ่มเป้าหมายหลัก</span></label>
+                        <label class="checklist-item"><input type="checkbox" name="part1_check" value="ช่องทางที่ใช้/ประสิทธิภาพ"> <span class="text-sm">ช่องทางที่ใช้ / ประสิทธิภาพ</span></label>
+                        <label class="checklist-item"><input type="checkbox" name="part1_check" value="รูปแบบคอนเทนต์"> <span class="text-sm">รูปแบบคอนเทนต์ / Storytelling</span></label>
+                        <label class="checklist-item"><input type="checkbox" name="part1_check" value="ปัญหาการตลาดดิจิทัล"> <span class="text-sm">อุปสรรคการตลาดดิจิทัล</span></label>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-700 mb-2">📝 บันทึกข้อมูลจากการเล่าเรื่อง</h3>
+                        <textarea id="part1_notes" rows="5" class="w-full border-gray-300 rounded-lg p-2 border focus:ring-green-500 focus:border-green-500" placeholder="จดสรุปประเด็นสำคัญที่นี่..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 3: Part 2 Safety -->
+            <div class="glass-panel p-6">
+                <h2 class="text-lg font-bold mb-3 text-slate-800">พาร์ท 2: ทีมงาน & ความปลอดภัย</h2>
+                <p class="text-sm text-slate-500 mb-4 font-semibold italic">"เราคัดเลือกหรือฝึกอบรมทีมงานไกด์ยังไงบ้างคะ และมีระบบดูแลความปลอดภัยยังไง..."</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                        <h3 class="text-sm font-bold text-slate-700 mb-2">✅ เช็กลิสต์ข้อมูลที่เก็บแล้ว</h3>
+                        <label class="checklist-item"><input type="checkbox" name="part2_check" value="คุณสมบัติไกด์"> <span class="text-sm">คุณสมบัติ/การอบรมไกด์</span></label>
+                        <label class="checklist-item"><input type="checkbox" name="part2_check" value="มาตรฐานความปลอดภัย"> <span class="text-sm">มาตรฐานที่ใช้อ้างอิง</span></label>
+                        <label class="checklist-item"><input type="checkbox" name="part2_check" value="การตรวจอุปกรณ์"> <span class="text-sm">ความถี่ในการเช็กอุปกรณ์</span></label>
+                        <label class="checklist-item"><input type="checkbox" name="part2_check" value="แผนฉุกเฉิน/ปฐมพยาบาล"> <span class="text-sm">ใบกู้ชีพ / แผนฉุกเฉิน</span></label>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-700 mb-2">📝 บันทึกข้อมูลจากการเล่าเรื่อง</h3>
+                        <textarea id="part2_notes" rows="5" class="w-full border-gray-300 rounded-lg p-2 border focus:ring-green-500 focus:border-green-500" placeholder="จดสรุปประเด็นสำคัญที่นี่..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 4: Part 3 Facilities -->
+            <div class="glass-panel p-6">
+                <h2 class="text-lg font-bold mb-3 text-slate-800">พาร์ท 3: สถานที่ & การแก้ปัญหา</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                        <label class="checklist-item"><input type="checkbox" name="part3_check" value="สิ่งอำนวยความสะดวก"> <span class="text-sm">สิ่งอำนวยความสะดวกที่มี</span></label>
+                        <label class="checklist-item"><input type="checkbox" name="part3_check" value="ข้อจำกัดทางกฎหมาย"> <span class="text-sm">ข้อจำกัดทางกฎหมาย (เช่น อุทยาน)</span></label>
+                        <label class="checklist-item"><input type="checkbox" name="part3_check" value="ช่องทางรับเรื่องร้องเรียน"> <span class="text-sm">ช่องทางรับเรื่องร้องเรียน</span></label>
+                        <label class="checklist-item"><input type="checkbox" name="part3_check" value="ขั้นตอนแก้ปัญหา"> <span class="text-sm">ขั้นตอนแก้ปัญหาและติดตามผล</span></label>
+                    </div>
+                    <div>
+                        <textarea id="part3_notes" rows="4" class="w-full border-gray-300 rounded-lg p-2 border focus:ring-green-500 focus:border-green-500" placeholder="จดสรุปประเด็นสำคัญที่นี่..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 5: Part 4 Future -->
+            <div class="glass-panel p-6">
+                <h2 class="text-lg font-bold mb-3 text-slate-800">พาร์ท 4: อนาคต & ความร่วมมือ (บทสรุป)</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                        <label class="checklist-item"><input type="checkbox" name="part4_check" value="ความร่วมมือภาคส่วนต่างๆ"> <span class="text-sm">ความร่วมมือกับรัฐ/ชุมชน</span></label>
+                        <label class="checklist-item"><input type="checkbox" name="part4_check" value="อุปสรรคระดับชาติ"> <span class="text-sm">อุปสรรคใหญ่ของนครนายก</span></label>
+                        <label class="checklist-item"><input type="checkbox" name="part4_check" value="ข้อเสนอแนะ"> <span class="text-sm">ข้อเสนอแนะเพื่อความยั่งยืน</span></label>
+                    </div>
+                    <div>
+                        <textarea id="part4_notes" rows="4" class="w-full border-gray-300 rounded-lg p-2 border focus:ring-green-500 focus:border-green-500" placeholder="จดสรุปประเด็นสำคัญที่นี่..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" id="btn-save" class="w-full bg-green-700 hover:bg-green-800 text-white font-bold py-4 px-4 rounded-xl shadow-lg transition-all text-lg flex justify-center items-center">
+                <span>💾 บันทึกข้อมูลการสัมภาษณ์</span>
+            </button>
+        </form>
+    </div>
+
+    <!-- Right Column: Saved Records -->
+    <div class="lg:col-span-1">
+        <div class="glass-panel p-4 sticky top-20">
+            <h3 class="text-lg font-bold mb-4 text-slate-800 flex items-center">
+                <span class="mr-2">📂</span> ประวัติการสัมภาษณ์
+            </h3>
+            <p class="text-xs text-slate-500 mb-4">ข้อมูลจะถูกบันทึกในฐานข้อมูล Cloud เชื่อมโยงกับบัญชีของคุณโดยอัตโนมัติ</p>
+            
+            <div id="loading-records" class="text-center py-4 text-sm text-slate-500">กำลังโหลดข้อมูล...</div>
+            
+            <ul id="records-list" class="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
+                <!-- Records will be populated here by JavaScript -->
+            </ul>
+        </div>
+    </div>
+
+</div>
+
+<div id="toast">✅ บันทึกข้อมูลเรียบร้อยแล้ว!</div>
+
+<!-- Firebase SDK Implementation -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    let db;
+    let auth;
+    let currentUser = null;
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'nakhon-nayok-research';
+
+    // UI Elements
+    const form = document.getElementById('interview-form');
+    const authStatus = document.getElementById('auth-status');
+    const recordsList = document.getElementById('records-list');
+    const loadingRecords = document.getElementById('loading-records');
+    const toast = document.getElementById('toast');
+    const btnSave = document.getElementById('btn-save');
+
+    function showToast(message) {
+        toast.innerText = message;
+        toast.className = "show";
+        setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 3000);
+    }
+
+    async function initFirebase() {
+        try {
+            const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+            if (!firebaseConfig) {
+                authStatus.innerText = "ไม่พบการตั้งค่าฐานข้อมูล (ทำงานแบบออฟไลน์)";
+                authStatus.className = "text-xs bg-red-100 text-red-800 px-3 py-1 rounded-full";
+                loadingRecords.innerText = "ไม่สามารถโหลดข้อมูลได้";
+                return;
+            }
+
+            const app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+
+            // Auth Logic (Rule 3)
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    currentUser = user;
+                    authStatus.innerText = "🟢 เชื่อมต่อ Cloud แล้ว";
+                    authStatus.className = "text-xs bg-green-100 text-green-800 px-3 py-1 rounded-full font-semibold";
+                    loadRecords();
+                }
+            });
+        } catch (error) {
+            console.error("Firebase init error:", error);
+            authStatus.innerText = "🔴 การเชื่อมต่อล้มเหลว";
+            loadingRecords.innerText = "เกิดข้อผิดพลาดในการเชื่อมต่อฐานข้อมูล";
+        }
+    }
+
+    function getCheckedValues(inputName) {
+        return Array.from(document.querySelectorAll(`input[name="${inputName}"]:checked`)).map(cb => cb.value);
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        if (!currentUser) {
+            showToast("⚠️ ไม่สามารถบันทึกได้ กรุณารอการเชื่อมต่อ");
+            return;
+        }
+
+        const btnOriginalText = btnSave.innerHTML;
+        btnSave.innerHTML = "กำลังบันทึก...";
+        btnSave.disabled = true;
+
+        const data = {
+            informant_name: document.getElementById('informant_name').value,
+            business_name: document.getElementById('business_name').value,
+            business_type: document.getElementById('business_type').value,
+            staff_count: document.getElementById('staff_count').value,
+            
+            part1_checks: getCheckedValues('part1_check'),
+            part1_notes: document.getElementById('part1_notes').value,
+            
+            part2_checks: getCheckedValues('part2_check'),
+            part2_notes: document.getElementById('part2_notes').value,
+            
+            part3_checks: getCheckedValues('part3_check'),
+            part3_notes: document.getElementById('part3_notes').value,
+            
+            part4_checks: getCheckedValues('part4_check'),
+            part4_notes: document.getElementById('part4_notes').value,
+            
+            createdAt: serverTimestamp()
+        };
+
+        try {
+            // Write to user specific path (Rule 1)
+            const collectionRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'interviews');
+            await addDoc(collectionRef, data);
+            
+            showToast("✅ บันทึกข้อมูลเรียบร้อยแล้ว!");
+            form.reset(); // Clear form after save
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (error) {
+            console.error("Error saving doc: ", error);
+            showToast("❌ เกิดข้อผิดพลาดในการบันทึก");
+        } finally {
+            btnSave.innerHTML = btnOriginalText;
+            btnSave.disabled = false;
+        }
+    });
+
+    function loadRecords() {
+        if (!currentUser) return;
+
+        // Rule 1 & Rule 2: Path & Query
+        const q = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'interviews');
+        
+        onSnapshot(q, (snapshot) => {
+            loadingRecords.style.display = 'none';
+            recordsList.innerHTML = '';
+            
+            if (snapshot.empty) {
+                recordsList.innerHTML = '<li class="text-sm text-gray-500 text-center py-4">ยังไม่มีประวัติการสัมภาษณ์</li>';
+                return;
+            }
+
+            // We do sorting in memory to avoid complex queries requiring indexes (Rule 2)
+            const docs = [];
+            snapshot.forEach(doc => {
+                docs.push({ id: doc.id, ...doc.data() });
+            });
+            
+            // Sort by createdAt descending
+            docs.sort((a, b) => {
+                const timeA = a.createdAt ? a.createdAt.toMillis() : 0;
+                const timeB = b.createdAt ? b.createdAt.toMillis() : 0;
+                return timeB - timeA;
+            });
+
+            docs.forEach(data => {
+                const li = document.createElement('li');
+                li.className = "p-3 bg-white border border-gray-200 rounded-lg hover:shadow-md transition cursor-pointer";
+                
+                const dateStr = data.createdAt ? new Date(data.createdAt.toDate()).toLocaleDateString('th-TH') : 'เพิ่งบันทึก';
+                
+                li.innerHTML = `
+                    <div class="font-bold text-sm text-green-800">${data.business_name || 'ไม่ระบุชื่อธุรกิจ'}</div>
+                    <div class="text-xs text-gray-600">ผู้ให้ข้อมูล: ${data.informant_name}</div>
+                    <div class="text-xs text-gray-400 mt-1 flex justify-between">
+                        <span>${data.business_type}</span>
+                        <span>🗓️ ${dateStr}</span>
+                    </div>
+                `;
+                
+                // Clicking a record could load it back, but for simplicity we just show them
+                li.onclick = () => {
+                    showToast("คุณได้บันทึกข้อมูลของ " + data.business_name + " ไว้แล้ว");
+                };
+                
+                recordsList.appendChild(li);
+            });
+        }, (error) => {
+            console.error("Error fetching records: ", error);
+            loadingRecords.innerText = "ไม่สามารถดึงข้อมูลประวัติได้";
+        });
+    }
+
+    // Run Initialization
+    initFirebase();
+
+</script>
+</body>
+</html>
